@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tank Laberinto 1v1</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #111; color: #eee; display: grid; place-items: center; min-height: 100vh; }
+    .hud { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    canvas { background: #1b222c; border: 2px solid #3a4656; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="hud">
+      <input id="name" placeholder="Nombre" value="Jugador" />
+      <input id="room" placeholder="Sala" value="SALA1" />
+      <button id="joinBtn">Conectar</button>
+      <span id="status">Desconectado</span>
+    </div>
+    <canvas id="game" width="1000" height="680"></canvas>
+  </div>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('status');
+    let ws = null, myId = null, players = new Map();
+
+    document.getElementById('joinBtn').onclick = () => {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}`);
+      statusEl.textContent = 'Conectando...';
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'welcome') {
+          myId = msg.id;
+          ws.send(JSON.stringify({
+            type: 'join',
+            room: document.getElementById('room').value,
+            name: document.getElementById('name').value
+          }));
+        } else if (msg.type === 'joined') {
+          players.clear();
+          (msg.players || []).forEach(p => players.set(p.id, p));
+          statusEl.textContent = `Sala ${msg.room} (${players.size}/2)`;
+        } else if (msg.type === 'player_joined') {
+          players.set(msg.tank.id, msg.tank);
+        } else if (msg.type === 'player_left') {
+          players.delete(msg.id);
+        } else if (msg.type === 'state') {
+          const p = players.get(msg.id);
+          if (p) Object.assign(p, msg);
+        }
+      };
+    };
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of players.values()) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle || 0);
+        ctx.fillStyle = p.id === myId ? '#4ade80' : '#f87171';
+        ctx.fillRect(-18, -14, 36, 28);
+        ctx.fillRect(0, -4, 26, 8);
+        ctx.restore();
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
