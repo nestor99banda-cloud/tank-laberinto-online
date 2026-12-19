@@ -14,7 +14,7 @@
   <div>
     <div class="hud">
       <input id="name" placeholder="Nombre" value="Jugador" />
-      <input id="room" placeholder="Sala" value="SALA1" />
+      <input id="room" placeholder="Sala" value="SALA1" />`n      <input id="pin" type="password" placeholder="PIN (ej. 4821)" />
       <button id="joinBtn">Conectar</button>
       <span id="status">Desconectado</span>
     </div>
@@ -29,7 +29,7 @@
     document.getElementById('joinBtn').onclick = () => {
       if (ws && ws.readyState === WebSocket.OPEN) ws.close();
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${proto}//${location.host}`);
+      ws = new WebSocket(`${proto}//${location.host}/?pin=${encodeURIComponent(document.getElementById("pin").value)}`);
       statusEl.textContent = 'Conectando...';
 
       ws.onmessage = (ev) => {
